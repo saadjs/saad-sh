@@ -120,7 +120,8 @@ const TALL: Layout = {
   ],
 };
 
-function Packet({ d, id }: { d: string; id: number }) {
+/** A dot that runs along a path once each time `id` changes. */
+export function Packet({ d, id }: { d: string; id: number }) {
   const motion = useRef<SVGAnimateMotionElement>(null);
   const fade = useRef<SVGAnimateElement>(null);
 

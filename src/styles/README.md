@@ -105,7 +105,13 @@ Put overrides inside `@layer components { … }` so Tailwind utilities still win
   edges `.demo-sketch-edge[data-taken|data-back]` holding `.demo-flow-edge` and
   `.demo-flow-arrowhead`,
   `.demo-flow-badge`; `.demo-flow-wrap` holds a wide and a tall layout and
-  shows one by width
+  shows one by width. The agent loop is a `.demo-flow.demo-loop` with its
+  `.demo-loop-turn` counter, `.demo-loop-note`, and `.demo-loop-panes` holding
+  `.demo-loop-code` (`.demo-loop-line[data-active]`) and `.demo-loop-messages`
+  (`.demo-loop-message[data-role][data-shown]`)
+  Bar charts are `.demo-bars` (`.demo-bars-caption`, then one
+  `.demo-bar[data-strong]` per bar holding `.demo-bar-detail`, `.demo-bar-fill` and
+  `.demo-bar-value`); `.demo-bars-grid` stacks several
 - Projects: `.projects-page`, `.project-grid` (the item named by the URL hash
   has `data-current`), `.project-card`, `.project-name`,
   `.project-desc`, `.project-tags`, `.project-links`

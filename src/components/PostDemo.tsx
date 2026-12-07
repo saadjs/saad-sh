@@ -19,6 +19,8 @@ const demos: Record<string, Loader> = {
   "agent-failures": () => import("./demos/agent-workflow/FailureDemo"),
   "agent-dial": () => import("./demos/agent-workflow/DialDemo"),
   "agent-patterns": () => import("./demos/agent-workflow/PatternsDemo"),
+  "agent-loop": () => import("./demos/agent-loop/LoopDemo"),
+  "bench-own": () => import("./demos/bench/OwnBenchDemo"),
   "handwriting-font": () => import("./demos/handwriting-font/FontTesterDemo"),
 };
 
