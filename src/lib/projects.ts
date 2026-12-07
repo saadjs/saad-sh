@@ -16,6 +16,15 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    name: "Bashmati",
+    description: "Minimal coding agent harness built around one loop and one Bash tool.",
+    tags: ["TypeScript", "CLI", "AI"],
+    links: [
+      { label: "GitHub", href: "https://github.com/saadjs/bashmati" },
+      { label: "Post", href: "/posts/tiniest-agent-harness" },
+    ],
+  },
+  {
     name: "Pane",
     description:
       "Native macOS menu-bar app for switching apps and arranging windows with customizable keyboard shortcuts.",
