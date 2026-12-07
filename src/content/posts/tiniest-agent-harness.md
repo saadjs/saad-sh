@@ -64,3 +64,5 @@ To trust the model and let it do its thing + models are amazing at bash.
 > Bash is all you need.
 >
 > [Mario Zechner](https://mariozechner.at/)
+
+Checkout the code: [github.com/saadjs/bashmati](https://github.com/saadjs/bashmati)
