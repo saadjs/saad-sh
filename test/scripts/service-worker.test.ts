@@ -18,11 +18,22 @@ interface FetchEventStub {
 
 class FakeCache {
   entries = new Map<string, Response>();
-  async match(request: Request | string, options?: { ignoreSearch?: boolean }) {
+  private origins = new Map<string, string | null>();
+  async match(
+    request: Request | string,
+    options?: { ignoreSearch?: boolean; ignoreVary?: boolean },
+  ) {
     const url = typeof request === "string" ? request : request.url;
     const bare = (value: string) => value.split("?")[0];
     for (const [key, response] of this.entries) {
       if (key === url || (options?.ignoreSearch && bare(key) === bare(url))) {
+        if (
+          !options?.ignoreVary &&
+          response.headers.get("vary") === "Origin" &&
+          typeof request !== "string" &&
+          this.origins.get(key) !== request.headers.get("origin")
+        )
+          continue;
         return response.clone();
       }
     }
@@ -32,6 +43,7 @@ class FakeCache {
     const url = typeof request === "string" ? request : request.url;
     this.entries.delete(url);
     this.entries.set(url, response);
+    this.origins.set(url, typeof request === "string" ? null : request.headers.get("origin"));
   }
   async keys() {
     return [...this.entries.keys()].map((url) => new Request(url));
@@ -138,6 +150,15 @@ describe("service worker", () => {
   it("serves fingerprinted assets from the cache without asking the network again", async () => {
     await worker.request("/assets/index-abc123.js");
     await worker.request("/assets/index-abc123.js");
+    expect(worker.network.calls).toBe(1);
+  });
+
+  it("reuses a warmed static asset for an offline module request with an Origin header", async () => {
+    worker.network.respond = () => new Response("script", { headers: { vary: "Origin" } });
+    await worker.request("/assets/module-abc.js");
+    worker.network.online = false;
+    const module = await worker.request("/assets/module-abc.js", { headers: { origin } });
+    expect(await module!.text()).toBe("script");
     expect(worker.network.calls).toBe(1);
   });
 

@@ -1,4 +1,11 @@
-import { HeadContent, Link, ScriptOnce, Scripts, createRootRoute } from "@tanstack/react-router";
+import {
+  HeadContent,
+  Link,
+  ScriptOnce,
+  Scripts,
+  createRootRoute,
+  useRouterState,
+} from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 
@@ -23,7 +30,7 @@ export const Route = createRootRoute({
     const preview = (location.search as Record<string, unknown>).style;
     return getSiteContext(typeof preview === "string" ? preview : undefined);
   },
-  head: ({ match }) => ({
+  head: ({ match, matches }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
@@ -59,13 +66,15 @@ export const Route = createRootRoute({
       // Only the active style's stylesheet and fonts are ever requested.
       { rel: "stylesheet", href: baseCss },
       { rel: "stylesheet", href: getStyle(match.context.styleId).css },
-      ...getStyle(match.context.styleId).fonts.map((font) => ({
-        rel: "preload",
-        href: `/fonts/${font}.woff2`,
-        as: "font",
-        type: "font/woff2",
-        crossOrigin: "anonymous" as const,
-      })),
+      ...(matches.at(-1)?.pathname === "/" ? [] : getStyle(match.context.styleId).fonts).map(
+        (font) => ({
+          rel: "preload",
+          href: `/fonts/${font}.woff2`,
+          as: "font",
+          type: "font/woff2",
+          crossOrigin: "anonymous" as const,
+        }),
+      ),
       { rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16x16.png" },
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" },
       { rel: "shortcut icon", href: "/favicon.ico" },
@@ -103,15 +112,13 @@ function SiteShell({ children }: { children: React.ReactNode }) {
       <main className="site-main min-w-0">{children}</main>
       <Footer />
       <TabBar />
-      <SearchCommandClient />
-      <TerminalClient />
-      <ServiceWorker />
     </div>
   );
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const style = useStyle();
+  const sky = useRouterState({ select: (state) => state.matches.some((m) => m.routeId === "/") });
   return (
     // data-style picks the look. The head script sets data-theme before React
     // hydrates; data-theme-lock pins it for styles that have a single look.
@@ -127,16 +134,21 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="antialiased">
         <ScriptOnce>{themeColorScript}</ScriptOnce>
-        <SiteShell>{children}</SiteShell>
-        <TanStackDevtools
-          config={{ position: "bottom-right" }}
-          plugins={[
-            {
-              name: "Tanstack Router",
-              render: <TanStackRouterDevtoolsPanel />,
-            },
-          ]}
-        />
+        {sky ? <main>{children}</main> : <SiteShell>{children}</SiteShell>}
+        <SearchCommandClient />
+        <TerminalClient />
+        <ServiceWorker />
+        {!sky && (
+          <TanStackDevtools
+            config={{ position: "bottom-right" }}
+            plugins={[
+              {
+                name: "Tanstack Router",
+                render: <TanStackRouterDevtoolsPanel />,
+              },
+            ]}
+          />
+        )}
         <Scripts />
       </body>
     </html>

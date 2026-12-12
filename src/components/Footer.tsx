@@ -9,6 +9,7 @@ export function Footer() {
     <footer className="site-footer">
       <p>{siteConfig.footer.description}</p>
       <nav aria-label="Elsewhere">
+        <Link to="/archive">{siteConfig.sky.archive}</Link>
         {features?.newsletter && <Link to="/newsletter">Newsletter</Link>}
         <Link to={siteConfig.routes.feed} reloadDocument>
           {siteConfig.footer.links.feed}

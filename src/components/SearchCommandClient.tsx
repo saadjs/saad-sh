@@ -24,6 +24,7 @@ export function SearchCommandClient() {
       setOpen(true);
     };
     const shortcut = (event: KeyboardEvent) => {
+      if (!open && document.querySelector("dialog[open]")) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         show();

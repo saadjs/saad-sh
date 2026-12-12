@@ -16,6 +16,8 @@ export default defineConfig({
   ],
   test: {
     include: ["test/*.test.ts"],
+    // SSR needs the URL string for stylesheet links, including route-level CSS.
+    css: { include: [/\.css\?url(?:&|$)/] },
     passWithNoTests: true,
   },
 });

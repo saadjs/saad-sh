@@ -28,6 +28,7 @@ it("excludes unpublished files from every public post read", async () => {
   }
   for (const path of [
     "/",
+    "/archive",
     "/posts",
     "/feed.xml",
     "/sitemap.xml",

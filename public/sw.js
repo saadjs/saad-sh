@@ -83,7 +83,9 @@ async function savePage(href) {
 
 async function cacheFirst(request) {
   const cache = await caches.open(ASSETS);
-  const hit = await cache.match(request);
+  // A fetch that warmed the cache may lack the Origin header of a later
+  // module or font request. These public immutable files are identical.
+  const hit = await cache.match(request, { ignoreVary: true });
   if (hit) return hit;
   const response = await fetch(request);
   if (response.ok) await cache.put(request, response.clone());

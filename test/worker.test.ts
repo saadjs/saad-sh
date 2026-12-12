@@ -2,6 +2,9 @@
 
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+// Pay Vite’s initial route compilation cost during suite setup. Every request
+// then has the same five-second budget, regardless of test order.
+import "#/router";
 
 describe("Cloudflare Worker", () => {
   it("serves Saad's profile as JSON", async () => {
@@ -70,7 +73,20 @@ describe("Cloudflare Worker", () => {
     expect(response.status).toBe(404);
   });
 
-  it.each(["/", "/about", "/projects", "/posts/subagents-in-practice"])(
+  it("serves the interactive sky with its own social card", async () => {
+    const response = await exports.default.fetch("https://saad.sh/");
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('<h1 class="sky-name">Saad Bash</h1>');
+    expect(html).toContain('href="/projects"');
+    expect(html).toContain('href="/about"');
+    expect(html).toContain('property="og:image" content="https://saad.sh/og/murmuration.jpg"');
+    expect(html).toContain('property="og:image:type" content="image/jpeg"');
+    expect(html).toContain('name="twitter:image" content="https://saad.sh/og/murmuration.jpg"');
+    expect(html).not.toContain('content="https://saad.sh/og/site.png"');
+  });
+
+  it.each(["/archive", "/about", "/projects", "/posts/subagents-in-practice"])(
     "uses the shared card in social metadata for %s",
     async (path) => {
       const response = await exports.default.fetch(`https://saad.sh${path}`);
