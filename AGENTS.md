@@ -59,3 +59,7 @@ network when there is one; the cache only answers when there is not. Bump
 - No emoji in UI. Touch targets at least 44px. Text contrast at least 4.5:1.
 - Comments explain why, not what.
 - Do not commit unless asked.
+
+## Check the result
+
+For changes to post rendering, preview an existing article and check its links and layout at narrow and wide widths.
