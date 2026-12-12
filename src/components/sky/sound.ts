@@ -1,6 +1,116 @@
-// A quiet shoreline and a pentatonic instrument. Created only on a user gesture.
-export function soundscape() {
-  const audio = new AudioContext();
+export type SoundState = "off" | "starting" | "playing" | "failed";
+
+// WebKit treats Web Audio as ambient by default, so the iPhone ringer
+// switch can silence even a running context. Opt in only for this music.
+function playbackSession() {
+  try {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (!session || session.type === "playback") return;
+    const previous = session.type;
+    session.type = "playback";
+    return () => {
+      try {
+        if (session.type === "playback") session.type = previous;
+      } catch {
+        // The document may no longer own the session during teardown.
+      }
+    };
+  } catch {
+    // Web Audio also works in browsers that restrict session selection.
+  }
+}
+
+export function soundscape(report: (state: SoundState) => void) {
+  const release = playbackSession();
+  let audio: AudioContext | undefined;
+  try {
+    audio = new AudioContext();
+    return play(audio, report, release);
+  } catch (error) {
+    release?.();
+    void audio?.close().catch(() => {});
+    throw error;
+  }
+}
+
+function play(audio: AudioContext, report: (state: SoundState) => void, release?: () => void) {
+  const { note, out } = instrument(audio);
+  let closed = false;
+  let check: number | undefined;
+  let beat = 0;
+  const phrase = [0, 0.42, 0.58, 0.75, 0.25, 0.58, 0.5, 0.17];
+  const timer = window.setInterval(() => {
+    if (audio.state !== "running" || document.hidden || check !== undefined) return;
+    note(phrase[beat++ % phrase.length], 0, 0.034);
+    if (beat % 4 === 1) note(0.33, 0.52, 0.024);
+  }, 3200);
+
+  function stopChecking() {
+    window.clearInterval(check);
+    check = undefined;
+  }
+
+  function close() {
+    if (closed) return;
+    closed = true;
+    stopChecking();
+    window.clearInterval(timer);
+    audio.onstatechange = null;
+    document.removeEventListener("visibilitychange", visibility);
+    release?.();
+    const dispose = () => void audio.close().catch(() => {});
+    if (audio.state === "running") {
+      out.gain.setTargetAtTime(0, audio.currentTime, 0.025);
+      window.setTimeout(dispose, 160);
+    } else if (audio.state !== "closed") dispose();
+  }
+
+  function fail() {
+    close();
+    report("failed");
+  }
+
+  function resume() {
+    report("starting");
+    // A blocked resume can stay pending, and a running context can stall
+    // after an interruption. Wait for real rendering before animating.
+    const start = audio.currentTime;
+    const deadline = performance.now() + 2500;
+    const attempt = window.setInterval(() => {
+      if (audio.state === "running" && audio.currentTime > start) {
+        stopChecking();
+        report("playing");
+      } else if (performance.now() >= deadline) fail();
+    }, 80);
+    check = attempt;
+    void audio.resume().catch(() => {
+      if (check === attempt) fail();
+    });
+  }
+
+  function visibility() {
+    stopChecking();
+    if (document.hidden) {
+      report("starting");
+      void audio.suspend().catch(() => {});
+    } else resume();
+  }
+  audio.onstatechange = () => {
+    if (audio.state === "closed") fail();
+    else if (!document.hidden && audio.state !== "running" && check === undefined) resume();
+  };
+  document.addEventListener("visibilitychange", visibility);
+  resume();
+  return {
+    note(height: number, delay = 0) {
+      if (!closed && !document.hidden && audio.state === "running") note(height, delay);
+    },
+    close,
+  };
+}
+
+// A quiet shoreline and a pentatonic instrument.
+function instrument(audio: AudioContext) {
   const out = audio.createGain();
   out.gain.value = 0;
   out.connect(audio.destination);
@@ -55,30 +165,9 @@ export function soundscape() {
       osc.stop(start + 3.5);
     }
   }
-  const phrase = [0, 0.42, 0.58, 0.75, 0.25, 0.58, 0.5, 0.17];
-  let beat = 0;
-  const timer = window.setInterval(() => {
-    if (audio.state !== "running") return;
-    note(phrase[beat++ % phrase.length], 0, 0.034);
-    if (beat % 4 === 1) note(0.33, 0.52, 0.024);
-  }, 3200);
   out.gain.setTargetAtTime(0.85, audio.currentTime, 0.18);
-  void audio.resume();
   note(0.25);
   note(0.42, 0.21);
   note(0.58, 0.45);
-  const visibility = () => {
-    if (document.hidden) void audio.suspend();
-    else void audio.resume();
-  };
-  document.addEventListener("visibilitychange", visibility);
-  return {
-    note,
-    close() {
-      document.removeEventListener("visibilitychange", visibility);
-      window.clearInterval(timer);
-      out.gain.setTargetAtTime(0, audio.currentTime, 0.025);
-      setTimeout(() => void audio.close(), 160);
-    },
-  };
+  return { note, out };
 }

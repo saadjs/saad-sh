@@ -83,7 +83,7 @@ export const siteConfig = {
     night: "Switch to night",
     soundOn: "Sound on",
     soundOff: "Sound off",
-    audioError: "Sound is unavailable in this browser.",
+    audioError: "Sound couldn’t start. Try again.",
     hint: "Draw in the sky",
     label: "Draw anywhere to shape the flock, or pick a shape below.",
     tools: "Flock controls",

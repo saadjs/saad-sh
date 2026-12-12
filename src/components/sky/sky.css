@@ -67,9 +67,12 @@ body:has(.sky[data-night="true"]) {
   position: absolute;
   bottom: calc(100% + 10px);
   left: 0;
-  padding: 12px;
   border-radius: 16px;
   background: var(--paper);
+}
+.sky-audio-error button {
+  padding: 8px 14px;
+  font-size: 15px;
 }
 .sky[data-active="false"] :is(.sky-footer, .sky-mode, .sky-cue, .sky-birds) {
   visibility: hidden;
@@ -328,6 +331,9 @@ body:has(.sky[data-night="true"]) {
 }
 .sky-help {
   justify-self: end;
+}
+.sky-sound svg {
+  display: none;
 }
 .sky-sound i {
   display: flex;
@@ -658,6 +664,10 @@ body:has(.sky[data-night="true"]) {
   .sky .sky-github {
     display: none;
   }
+  .sky-sound svg {
+    display: block;
+  }
+  .sky-sound[aria-pressed="false"] i,
   .sky-footer .sky-edge span {
     display: none;
   }

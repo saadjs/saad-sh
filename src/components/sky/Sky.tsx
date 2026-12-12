@@ -4,7 +4,7 @@ import { Icon, SwiftMark, type SymbolName } from "./Icon";
 import { Panel, type PanelName } from "./Panel";
 import { mountStage, type Stage } from "./stage";
 import { postcard, readSky } from "./postcard";
-import { soundscape } from "./sound";
+import { soundscape, type SoundState } from "./sound";
 import { tallMedia, squareMedia } from "./framing";
 import { shapes } from "./labels";
 import { recall, type Study, type Lesson } from "./recognition";
@@ -81,8 +81,8 @@ export function Sky() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Stage>(undefined);
   const audio = useRef<ReturnType<typeof soundscape> | null>(null);
-  const [sound, setSound] = useState(false);
-  const [audioError, setAudioError] = useState(false);
+  const [audioState, setAudioState] = useState<SoundState>("off");
+  const sound = audioState === "playing";
   const [active, setActive] = useState(false);
   const [night, setNight] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -202,15 +202,19 @@ export function Sky() {
   }
 
   function toggleSound() {
+    if (audio.current) {
+      audio.current.close();
+      audio.current = null;
+      setAudioState("off");
+      return;
+    }
     try {
-      if (audio.current) {
-        audio.current.close();
-        audio.current = null;
-      } else audio.current = soundscape();
-      setAudioError(false);
-      setSound(!!audio.current);
+      audio.current = soundscape((state) => {
+        if (state === "failed") audio.current = null;
+        setAudioState(state);
+      });
     } catch {
-      setAudioError(true);
+      setAudioState("failed");
     }
   }
 
@@ -347,9 +351,11 @@ export function Sky() {
           className="sky-sound sky-edge"
           type="button"
           aria-pressed={sound}
+          aria-busy={audioState === "starting"}
           aria-label={sound ? copy.soundOn : copy.soundOff}
           onClick={toggleSound}
         >
+          {!sound && <Icon name="muted" />}
           <i aria-hidden="true">
             <b />
             <b />
@@ -359,9 +365,12 @@ export function Sky() {
           </i>
           <span>{sound ? copy.soundOn : copy.soundOff}</span>
         </button>
-        {audioError && (
+        {audioState === "failed" && (
           <div className="sky-audio-error" role="alert">
-            {copy.audioError}
+            <button type="button" onClick={toggleSound}>
+              <Icon name="reset" />
+              {copy.audioError}
+            </button>
           </div>
         )}
         <fieldset className="sky-dock" aria-label={copy.tools}>
