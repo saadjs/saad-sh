@@ -73,6 +73,12 @@ async function renderSitemap(): Promise<Response> {
       priority: siteConfig.sitemap.priority.projects,
     },
     {
+      url: absoluteUrl(siteConfig.routes.astra, siteConfig.url),
+      lastModified: new Date("2026-12-12"),
+      changeFrequency: siteConfig.sitemap.changeFrequency.projects,
+      priority: siteConfig.sitemap.priority.projects,
+    },
+    {
       url: absoluteUrl(siteConfig.routes.newsletter, siteConfig.url),
       lastModified: latestPostDate,
       changeFrequency: siteConfig.sitemap.changeFrequency.newsletter,

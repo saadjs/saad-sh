@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="wordmark" viewBox="0 0 589 114" aria-hidden="true">
+          <g transform="translate(77 3) skewX(-13)" fill="#171615" fill-rule="evenodd">
+            <path d="M0 0h26v79h34v21H0zM65 0h26v100H65zM98 0h25l23 52V0h23v100h-24l-24-54v54H98z"></path>
+            <path id="e" d="M176 0h61v21h-35v18h30v21h-30v19h35v21h-61z"></path>
+            <path d="M243 0h61v21h-35v20h30v21h-30v38h-26zM309 0h26v100h-26z"></path>
+            <path d="M342 0h56l13 13v38l-12 11 15 38h-28l-12-34h-6v34h-26zM368 21v25h12l5-5V26l-5-5z"></path>
+            <use href="#e" x="243"></use>
+          </g>
+          <g fill="#ec3024">
+            <path d="M15 38l50-5-2 8zM0 55l61-7-2 9zM29 70l28-6-2 8z"></path>
+            <path d="M534 82h22.5l-5 21H529z"></path>
+          </g>
+        </svg>

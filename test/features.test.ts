@@ -21,7 +21,9 @@ describe("newsletter feature flag", () => {
         worker.fetch(new Request(`https://saad.sh${path}`, init));
       const page = await fetch("/newsletter");
       expect(page.status).toBe(200);
-      expect(await page.text()).toMatch(/href="\/newsletter\/?"/);
+      const html = await page.text();
+      expect(html).toMatch(/href="\/newsletter\/?"/);
+      expect(html).toContain('data-newsletter="true"');
       for (const path of ["/sitemap.xml", "/llms.txt"]) {
         const response = await fetch(path);
         expect(await response.text()).toContain("https://saad.sh/newsletter");
@@ -40,7 +42,9 @@ describe("newsletter feature flag", () => {
   it("hides newsletter navigation and discovery when disabled", async () => {
     const page = await exports.default.fetch("https://saad.sh/posts");
     expect(page.status).toBe(200);
-    expect(await page.text()).not.toMatch(/href="\/newsletter\/?"/);
+    const html = await page.text();
+    expect(html).not.toMatch(/href="\/newsletter\/?"/);
+    expect(html).toContain('data-newsletter="false"');
     for (const path of ["/sitemap.xml", "/llms.txt"]) {
       const response = await exports.default.fetch(`https://saad.sh${path}`);
       expect(response.status).toBe(200);

@@ -45,8 +45,11 @@ class FakeCache {
     this.entries.set(url, response);
     this.origins.set(url, typeof request === "string" ? null : request.headers.get("origin"));
   }
-  async keys() {
-    return [...this.entries.keys()].map((url) => new Request(url));
+  async keys(request?: Request, options?: { ignoreSearch?: boolean }) {
+    const key = (url: string) => (options?.ignoreSearch ? url.split("?")[0] : url);
+    return [...this.entries.keys()]
+      .filter((url) => !request || key(url) === key(request.url))
+      .map((url) => new Request(url));
   }
   async delete(request: Request) {
     return this.entries.delete(request.url);
@@ -81,9 +84,13 @@ function boot() {
   new Function("self", "caches", "fetch", source)(scope, caches, fetch);
 
   /** Sends a request through the worker; undefined means it left it alone. */
-  async function request(path: string, init?: RequestInit & { navigate?: boolean }) {
+  async function request(
+    path: string,
+    init?: RequestInit & { navigate?: boolean; destination?: string },
+  ) {
     const req = new Request(origin + path, init);
     if (init?.navigate) Object.defineProperty(req, "mode", { value: "navigate" });
+    if (init?.destination) Object.defineProperty(req, "destination", { value: init.destination });
     let answer: Promise<Response> | undefined;
     const pending: Promise<unknown>[] = [];
     listeners.get("fetch")!({
@@ -170,6 +177,17 @@ describe("service worker", () => {
     expect(worker.stores.size).toBe(0);
   });
 
+  it("leaves video playback and seeking out of the document cache", async () => {
+    const src = "/media/astra/tuesday.mp4";
+    expect(await worker.request(src, { destination: "video" })).toBeUndefined();
+    expect(await worker.request(src, { headers: { range: "bytes=1200-" } })).toBeUndefined();
+    expect(await worker.request(src, { navigate: true, destination: "document" })).toBeUndefined();
+    expect(await worker.request(src + "?download=1")).toBeUndefined();
+    await worker.message({ type: "save-page", url: origin + src });
+    expect(worker.network.calls).toBe(0);
+    expect(worker.stores.size).toBe(0);
+  });
+
   const page = () => new Response("the post", { headers: { "content-type": "text/html" } });
 
   it("keeps the document of a page reached inside the app", async () => {
@@ -216,6 +234,21 @@ describe("service worker", () => {
     worker.network.online = false;
     const response = await worker.request("/posts/a?utm_source=x", { navigate: true });
     expect(await response!.text()).toBe("the post");
+  });
+
+  it("ignores campaign parameters offline without substituting a different Astra build", async () => {
+    worker.network.respond = () => new Response("Tuesday");
+    await worker.request("/astra?build=tuesday", { navigate: true });
+    worker.network.respond = () => new Response("Margins");
+    await worker.request("/astra?style=paper&build=margins", { navigate: true });
+    worker.network.online = false;
+    const saved = await worker.request("/astra?build=margins&utm_source=x", { navigate: true });
+    expect(await saved!.text()).toBe("Margins");
+    for (const url of ["/astra", "/astra?build=ghost-race", "/astra?build=tuesday&build=margins"]) {
+      const missing = await worker.request(url, { navigate: true });
+      expect(missing!.status).toBe(503);
+      expect(await missing!.text()).toContain("You are offline.");
+    }
   });
 
   it("keeps a bounded number of pages, dropping the oldest", async () => {

@@ -37,6 +37,7 @@ async function renderLlmsTxt(): Promise<Response> {
     `- [All posts](${absoluteUrl(routes.posts, siteConfig.url)}): Full archive, newest first.`,
     `- [About](${absoluteUrl(routes.about, siteConfig.url)}): ${siteConfig.aboutPage.description}`,
     `- [Projects](${absoluteUrl(routes.projects, siteConfig.url)}): ${siteConfig.projectsPage.description}`,
+    `- [${siteConfig.astra.title}](${absoluteUrl(routes.astra, siteConfig.url)}): ${siteConfig.astra.description}`,
     `- [Tags](${absoluteUrl(routes.tags, siteConfig.url)}): ${siteConfig.tagsPage.description}`,
     ...(newsletterEnabled()
       ? [

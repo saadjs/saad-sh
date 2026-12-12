@@ -27,6 +27,13 @@ function Work() {
   return (
     <>
       <div className="sky-projects">
+        <Link to={siteConfig.routes.astra} target="_top">
+          <span>
+            <strong>{siteConfig.astra.title}</strong>
+            <small>{siteConfig.astra.description}</small>
+          </span>
+          <Icon name="arrow" />
+        </Link>
         {projects.slice(0, 6).map((p) => (
           <a key={p.name} href={p.links[0].href} target="_blank" rel="noreferrer">
             <span>

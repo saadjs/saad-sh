@@ -96,6 +96,9 @@ export function ServiceWorker() {
       }
       // Local dialogs use ordinary URLs as a fallback when JavaScript is off.
       if (link.getAttribute("aria-haspopup") === "dialog") return;
+      // The gallery already has every build. A new document may not be saved yet.
+      if (location.pathname === siteConfig.routes.astra && link.pathname === location.pathname)
+        return;
       event.stopPropagation();
     };
     window.addEventListener("click", loadAsDocument, { capture: true });

@@ -33,19 +33,13 @@ function savedStyle(): string {
   return choice.id;
 }
 
-let cached: Promise<SiteContext> | undefined;
-
-// Feature flags and the style only change on a full page load (the style menu
-// reloads), so the browser asks once instead of on every navigation. It asks
-// for the style the server already rendered, which keeps a `?style=` preview
-// in place while the visitor clicks around.
-export function getSiteContext(preview?: string): Promise<SiteContext> {
+// Both settings change only on a full page load. Reuse the rendered values
+// so the first in-page navigation also works after an offline reload.
+export async function getSiteContext(preview?: string): Promise<SiteContext> {
   if (typeof window === "undefined") return loadSiteContext({ data: preview });
-  cached ??= loadSiteContext({ data: document.documentElement.dataset.style }).catch(
-    (error: unknown) => {
-      cached = undefined;
-      throw error;
-    },
-  );
-  return cached;
+  const { style, newsletter } = document.documentElement.dataset;
+  return {
+    styleId: style ?? styleConfig.default,
+    features: { newsletter: newsletter === "true" },
+  };
 }

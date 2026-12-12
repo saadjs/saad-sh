@@ -123,6 +123,35 @@ body {
     flex: 1;
   }
 
+  .astra-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    margin-top: 0.75rem;
+    font: 600 1rem/1.35 var(--font-ui, var(--font-body));
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 0.23em;
+    text-decoration-color: var(--accent);
+  }
+
+  .astra-entry:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .astra {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body);
+    min-height: 100dvh;
+  }
+
+  .astra :is(button, a) {
+    min-height: 44px;
+    cursor: pointer;
+  }
+
   .site-header {
     display: flex;
     flex-wrap: wrap;

@@ -17,7 +17,7 @@ const SAVED_PAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 // Never stored or replayed: forms, tokens and anything that is not content.
 // The router's data requests (/_serverFn/) are left out too: they can carry
 // tokens, and one per hovered link would push real pages out of the cache.
-const BYPASS = [/^\/api\//, /^\/newsletter\/confirm/, /^\/_serverFn\//, /^\/sw\.js$/];
+const BYPASS = [/^\/api\//, /^\/newsletter\/confirm/, /^\/_serverFn\//, /^\/sw\.js$/, /\.mp4$/i];
 const IMMUTABLE = [/^\/assets\//, /^\/fonts\//];
 const MEDIA = [/^\/static\//, /\.(?:png|jpe?g|gif|webp|avif|svg|ico)$/];
 
@@ -38,7 +38,9 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET" || request.headers.has("range")) return;
+  // A browser can begin playback with a whole-file GET before requesting ranges.
+  if (request.method !== "GET" || request.destination === "video" || request.headers.has("range"))
+    return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (BYPASS.some((pattern) => pattern.test(url.pathname))) return;
@@ -118,6 +120,15 @@ async function networkFirst(event, request) {
     const hit = await cache.match(request);
     if (hit) return hit;
     if (request.mode === "navigate") {
+      // A gallery document contains the selected build's server-rendered markup.
+      // Replaying a different build breaks hydration, even with a working JS cache.
+      if (new URL(request.url).pathname === "/astra") {
+        const keys = await cache.keys(request, { ignoreSearch: true });
+        const selection = (key) => JSON.stringify(new URL(key.url).searchParams.getAll("build"));
+        const build = selection(request);
+        const saved = keys.find((key) => selection(key) === build);
+        return (saved && (await cache.match(saved))) || offlinePage();
+      }
       // A campaign or preview parameter should not hide a page that is saved.
       const close = await cache.match(request, { ignoreSearch: true });
       return close || offlinePage();

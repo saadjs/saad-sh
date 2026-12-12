@@ -2,6 +2,7 @@
 
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { builds } from "#/lib/astra";
 // Pay Vite’s initial route compilation cost during suite setup. Every request
 // then has the same five-second budget, regardless of test order.
 import "#/router";
@@ -84,6 +85,39 @@ describe("Cloudflare Worker", () => {
     expect(html).toContain('property="og:image:type" content="image/jpeg"');
     expect(html).toContain('name="twitter:image" content="https://saad.sh/og/murmuration.jpg"');
     expect(html).not.toContain('content="https://saad.sh/og/site.png"');
+  });
+
+  it("serves the build index and project links without loading players", async () => {
+    const response = await exports.default.fetch("https://saad.sh/astra");
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('property="og:image" content="https://saad.sh/og/astra.jpg"');
+    expect(html).not.toMatch(/<(?:iframe|video)\b/);
+    for (const build of builds) {
+      expect(html).toContain(`href="/astra?build=${build.id}"`);
+      if (build.kind === "film") continue;
+      expect(html).toContain(`href="${build.repo}"`);
+      expect(html).toContain(`href="${build.live}"`);
+      expect(html).toContain(build.deployment);
+    }
+  });
+
+  it("renders the linked film and its metadata before hydration", async () => {
+    const url = "https://saad.sh/astra?build=tuesday";
+    const html = await (await exports.default.fetch(url)).text();
+    expect(html).toContain('data-build="tuesday"');
+    expect(html).toContain("<title>Tuesday — A weekend with Astra 6.3 | saad.sh</title>");
+    expect(html).toContain(`property="og:url" content="${url}"`);
+    expect(html).toContain('property="og:image" content="https://saad.sh/og/astra/tuesday.jpg"');
+    expect(html).toContain('name="twitter:image" content="https://saad.sh/og/astra/tuesday.jpg"');
+    expect(html).toContain('href="/media/astra/tuesday.mp4"');
+    expect(html).toContain('rel="canonical" href="https://saad.sh/astra"');
+  });
+
+  it("falls back to the first build for an unknown id", async () => {
+    const html = await (await exports.default.fetch("https://saad.sh/astra?build=missing")).text();
+    expect(html).toContain(`data-build="${builds[0].id}"`);
+    expect(html).toContain('property="og:url" content="https://saad.sh/astra"');
   });
 
   it.each(["/archive", "/about", "/projects", "/posts/subagents-in-practice"])(

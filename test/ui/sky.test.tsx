@@ -88,12 +88,16 @@ it("keeps local dialogs interactive offline and leaves ordinary links to the bro
     serviceWorker: Object.assign(new EventTarget(), { register: vi.fn().mockResolvedValue({}) }),
   });
   const navigate = vi.fn();
+  const switchBuild = vi.fn((e: React.MouseEvent) => e.preventDefault());
   render(
     <>
       <ServiceWorker />
       <Sky />
       <a href="#ordinary" onClick={navigate}>
         Page
+      </a>
+      <a href="/astra?build=margins" onClick={switchBuild}>
+        Margins
       </a>
     </>,
   );
@@ -107,6 +111,9 @@ it("keeps local dialogs interactive offline and leaves ordinary links to the bro
     expect(screen.getByRole("dialog", { name: heading })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
   }
+  history.replaceState(null, "", "/astra?build=tuesday");
+  fireEvent.click(screen.getByText("Margins"));
+  expect(switchBuild).toHaveBeenCalledOnce();
 });
 
 it("prepares the other screen sizes offline without downloading cached images again", async () => {

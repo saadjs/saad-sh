@@ -1,4 +1,4 @@
-import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { projects, projectSlug, type Project } from "#/lib/projects";
 import { siteConfig } from "#/site.config";
@@ -93,6 +93,8 @@ export const Route = createFileRoute("/projects")({
 function ProjectsPage() {
   const { ProjectCard = DefaultProjectCard } = useStyle();
   const { projectsPage } = siteConfig;
+  // The gallery embeds the homepage. Don't open another gallery inside its player.
+  const galleryTarget = useHydrated() && window === window.top ? undefined : "_top";
   // The project named in the URL's hash. CSS `:target` cannot do this: it does
   // not follow navigations made inside the app. Read after mount because the
   // server never sees the hash.
@@ -115,7 +117,11 @@ function ProjectsPage() {
         title={projectsPage.heading}
         eyebrow={projectsPage.countLabel(projects.length)}
         intro={projectsPage.intro}
-      />
+      >
+        <Link className="astra-entry" to={siteConfig.routes.astra} target={galleryTarget}>
+          {siteConfig.astra.title} <span aria-hidden="true">→</span>
+        </Link>
+      </PageHead>
       <ul className="project-grid">
         {projects.map((project, index) => (
           <li

@@ -25,6 +25,10 @@ import { useStyle } from "#/styles/use-style";
 
 import baseCss from "#/styles/base.css?url";
 
+function hasOwnShell(matches: readonly { routeId: string }[]) {
+  return matches.some((m) => m.routeId === "/" || m.routeId === "/astra");
+}
+
 export const Route = createRootRoute({
   beforeLoad: ({ location }) => {
     const preview = (location.search as Record<string, unknown>).style;
@@ -66,15 +70,13 @@ export const Route = createRootRoute({
       // Only the active style's stylesheet and fonts are ever requested.
       { rel: "stylesheet", href: baseCss },
       { rel: "stylesheet", href: getStyle(match.context.styleId).css },
-      ...(matches.at(-1)?.pathname === "/" ? [] : getStyle(match.context.styleId).fonts).map(
-        (font) => ({
-          rel: "preload",
-          href: `/fonts/${font}.woff2`,
-          as: "font",
-          type: "font/woff2",
-          crossOrigin: "anonymous" as const,
-        }),
-      ),
+      ...(hasOwnShell(matches) ? [] : getStyle(match.context.styleId).fonts).map((font) => ({
+        rel: "preload",
+        href: `/fonts/${font}.woff2`,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous" as const,
+      })),
       { rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16x16.png" },
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" },
       { rel: "shortcut icon", href: "/favicon.ico" },
@@ -118,13 +120,15 @@ function SiteShell({ children }: { children: React.ReactNode }) {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const style = useStyle();
-  const sky = useRouterState({ select: (state) => state.matches.some((m) => m.routeId === "/") });
+  const newsletter = Route.useRouteContext().features?.newsletter;
+  const standalone = useRouterState({ select: (state) => hasOwnShell(state.matches) });
   return (
     // data-style picks the look. The head script sets data-theme before React
     // hydrates; data-theme-lock pins it for styles that have a single look.
     <html
       lang={siteConfig.language}
       data-style={style.id}
+      data-newsletter={newsletter}
       data-theme-lock={style.themes === "both" ? undefined : style.themes}
       suppressHydrationWarning
     >
@@ -134,11 +138,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="antialiased">
         <ScriptOnce>{themeColorScript}</ScriptOnce>
-        {sky ? <main>{children}</main> : <SiteShell>{children}</SiteShell>}
+        {standalone ? <main>{children}</main> : <SiteShell>{children}</SiteShell>}
         <SearchCommandClient />
         <TerminalClient />
         <ServiceWorker />
-        {!sky && (
+        {!standalone && (
           <TanStackDevtools
             config={{ position: "bottom-right" }}
             plugins={[
