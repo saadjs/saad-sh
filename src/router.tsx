@@ -2,7 +2,7 @@ import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
-  return createTanStackRouter({
+  const router = createTanStackRouter({
     routeTree,
     scrollRestoration: true,
     defaultPreload: "intent",
@@ -13,6 +13,12 @@ export function getRouter() {
     defaultViewTransition: { types: ({ pathChanged }) => (pathChanged ? ["page"] : false) },
     trailingSlash: "never",
   });
+  // The embedded homepage shares Back with the gallery. Browse the site in
+  // place so closing the player never steps through the frame's pages first.
+  if (typeof window !== "undefined" && window.frameElement?.hasAttribute("data-astra-preview")) {
+    router.history.push = router.history.replace;
+  }
+  return router;
 }
 
 declare module "@tanstack/react-router" {

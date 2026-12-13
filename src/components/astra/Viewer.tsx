@@ -215,6 +215,7 @@ function Live({ build }: { build: Build & { live: string } }) {
     <div className="astra-embed">
       {!loaded && <output>{copy.loading(build.name)}</output>}
       <iframe
+        data-astra-preview=""
         title={build.name}
         src={build.live === siteConfig.url ? siteConfig.routes.home : build.live}
         onLoad={(event) => {
