@@ -2,7 +2,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { builds, reel } from "#/lib/astra";
+import { builds, chapters, reel } from "#/lib/astra";
 
 const asset = (path: string) => join(import.meta.dirname, "../../public", path);
 
@@ -11,6 +11,18 @@ describe("Astra gallery", () => {
     const ids = builds.map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z][a-z0-9-]*$/);
+  });
+
+  it("leaves a gap before each chapter so seeking clears the previous caption", () => {
+    const captions = readFileSync(asset(reel.captions), "utf8");
+    const seconds = (time: string) =>
+      time.split(":").reduce((sum, unit) => sum * 60 + Number(unit), 0);
+    const cues = [...captions.matchAll(/^([\d:.]+) --> ([\d:.]+)/gm)];
+    for (const { build, start } of chapters) {
+      const index = cues.findIndex(([, from]) => seconds(from) === start);
+      expect(index, build.name).toBeGreaterThan(0);
+      expect(seconds(cues[index - 1][2]), build.name).toBeLessThan(start);
+    }
   });
 
   it("ships the artwork, optional previews and captioned films within the Workers asset limit", () => {

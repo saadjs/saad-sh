@@ -275,7 +275,8 @@ html:has(.astra dialog[open]) {
 .astra-share {
   position: relative;
 }
-.astra-share :is(input, output:not(:empty)) {
+.astra-share input,
+.astra-share output:not(:empty) {
   position: absolute;
   z-index: 2;
   top: calc(100% + 12px);
@@ -289,8 +290,10 @@ html:has(.astra dialog[open]) {
   font-weight: 550;
 }
 .astra-share input {
-  width: min(330px, 86vw);
+  width: min(360px, 91vw);
   min-height: 44px;
+  font-size: 16px;
+  padding-inline: 10px;
 }
 .astra-feature {
   position: relative;

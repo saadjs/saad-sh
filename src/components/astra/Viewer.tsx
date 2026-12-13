@@ -1,5 +1,12 @@
-import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type RefObject,
+} from "react";
 import { GitHubIcon } from "#/components/icons/GitHubIcon";
 import { Icon } from "#/components/sky/Icon";
 import { builds, chapters, reel, type Build, type Film } from "#/lib/astra";
@@ -42,7 +49,9 @@ export function Deployment({ url, compact }: { url: string; compact?: boolean })
   );
 }
 
-function Index({ active, close }: { active: Build; close: () => void }) {
+type PickBuild = (event: MouseEvent<HTMLAnchorElement>, build: Build) => void;
+
+function Index({ active, close, pick }: { active: Build; close: () => void; pick: PickBuild }) {
   return (
     <>
       <header className="astra-windowbar">
@@ -57,9 +66,7 @@ function Index({ active, close }: { active: Build; close: () => void }) {
             <Link
               to="/astra"
               search={(prev) => ({ ...prev, build: item.id })}
-              replace
-              resetScroll={false}
-              onClick={close}
+              onClick={(event) => pick(event, item)}
               aria-current={item === active ? "page" : undefined}
               className="astra-pick"
             >
@@ -90,11 +97,38 @@ function Index({ active, close }: { active: Build; close: () => void }) {
   );
 }
 
-function Movie({ film, title, close }: { film: Film; title: string; close: () => void }) {
+type Playback = { muted: boolean; captions?: TextTrackMode };
+
+function Movie({
+  film,
+  title,
+  preferences,
+  pick,
+}: {
+  film: Film;
+  title: string;
+  preferences: RefObject<Playback | null>;
+  pick: PickBuild;
+}) {
   const [error, setError] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const list = useRef<HTMLElement>(null);
   const [active, setActive] = useState(-1);
+
+  // Read native controls before the player and its text tracks are detached.
+  // Keep the viewer's choices for this gallery visit without storing them on disk.
+  useLayoutEffect(() => {
+    const player = video.current;
+    if (!player) return;
+    const saved = preferences.current;
+    if (saved) {
+      player.muted = saved.muted;
+      if (saved.captions && player.textTracks[0]) player.textTracks[0].mode = saved.captions;
+    }
+    return () => {
+      preferences.current = { muted: player.muted, captions: player.textTracks[0]?.mode };
+    };
+  }, [preferences]);
 
   useEffect(() => {
     // Following playback must not scroll a keyboard user's focused chapter away.
@@ -160,9 +194,7 @@ function Movie({ film, title, close }: { film: Film; title: string; close: () =>
               <Link
                 to="/astra"
                 search={(prev) => ({ ...prev, build: build.id })}
-                replace
-                resetScroll={false}
-                onClick={close}
+                onClick={(event) => pick(event, build)}
                 aria-label={copy.viewBuild(build.name)}
                 title={copy.viewBuild(build.name)}
               >
@@ -206,18 +238,42 @@ interface ViewerProps {
 
 export function Viewer({ panel, build, onClose }: ViewerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const preferences = useRef<Playback | null>(null);
+  const pendingBuild = useRef<string | null>(null);
+  const navigate = useNavigate({ from: "/astra" });
   const index = panel === "index" || !panel;
   const title = panel === "reel" ? copy.reelTitle : build.name;
   const close = () => dialog.current?.close();
+  const pick: PickBuild = (event, item) => {
+    if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
+    event.preventDefault();
+    pendingBuild.current = item.id;
+    close();
+  };
+  const movieProps = { title, preferences, pick };
 
   useEffect(() => {
-    if (!panel) return;
     const el = dialog.current!;
+    if (!panel) {
+      if (el.open) el.close();
+      // Replace the gallery entry after Back has removed the dialog entry.
+      // Picking from the index or reel should leave the same history as the strip.
+      const id = pendingBuild.current;
+      if (id) {
+        pendingBuild.current = null;
+        void navigate({
+          search: (prev) => ({ ...prev, build: id }),
+          replace: true,
+          resetScroll: false,
+        });
+      }
+      return;
+    }
     el.showModal();
     el.scrollTop = 0;
     // The dialog defaults to Back, which would consume a game's first Space or Enter.
     el.querySelector<HTMLElement>("iframe, video")?.focus({ preventScroll: true });
-  }, [panel]);
+  }, [panel, navigate]);
 
   return (
     <dialog
@@ -225,10 +281,10 @@ export function Viewer({ panel, build, onClose }: ViewerProps) {
       className={index ? "astra-index" : "astra-player"}
       aria-labelledby="astra-window-title"
       closedby="any"
-      onClose={onClose}
+      onClose={panel ? onClose : undefined}
     >
       {index ? (
-        <Index active={build} close={close} />
+        <Index active={build} close={close} pick={pick} />
       ) : (
         <>
           <header className="astra-windowbar">
@@ -240,9 +296,9 @@ export function Viewer({ panel, build, onClose }: ViewerProps) {
             {panel === "build" && build.live && <Deployment url={build.live} />}
           </header>
           {panel === "reel" ? (
-            <Movie film={reel} title={title} close={close} />
+            <Movie film={reel} {...movieProps} />
           ) : build.kind === "film" ? (
-            <Movie film={build.film} title={title} close={close} />
+            <Movie film={build.film} {...movieProps} />
           ) : (
             <Live build={build} />
           )}

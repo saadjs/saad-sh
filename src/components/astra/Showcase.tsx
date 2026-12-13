@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { CopyLinkField } from "#/components/CopyLinkField";
 import { Icon, SwiftMark } from "#/components/sky/Icon";
 import { useClipboard } from "#/hooks/useClipboard";
 import { builds, reel, type Build } from "#/lib/astra";
@@ -33,14 +34,7 @@ function Share({ id }: { id: string }) {
         <Icon name={status === "copied" ? "check" : "link"} />
       </button>
       <output>{status === "copied" && copy.copied}</output>
-      {status === "error" && (
-        <input
-          readOnly
-          value={url()}
-          aria-label={copy.manualCopy}
-          onFocus={(event) => event.currentTarget.select()}
-        />
-      )}
+      {status === "error" && <CopyLinkField label={copy.manualCopy} url={url()} />}
     </div>
   );
 }
@@ -69,7 +63,10 @@ function Tile({ build, selected, still }: { build: Build; selected: boolean; sti
       resetScroll={false}
       viewTransition={!still}
       aria-current={selected ? "page" : undefined}
-      onPointerEnter={(event) => setOver(event.pointerType === "mouse")}
+      onPointerEnter={(event) => {
+        // WebKit can synthesize mouse enters while the strip scrolls after a tap.
+        setOver(event.pointerType === "mouse" && matchMedia("(any-hover: hover)").matches);
+      }}
       onPointerLeave={() => setOver(false)}
       onFocus={(event) => {
         // Arrow navigation also moves focus to the build already on stage.
@@ -164,10 +161,16 @@ function Feature({ build, launch }: { build: Build; launch: () => void }) {
   );
 }
 
-export function Showcase({ index }: { index: number }) {
+type ShowcaseProps = {
+  index: number;
+  panel: Panel | null;
+  open: (panel: Panel) => void;
+  close: () => void;
+};
+
+export function Showcase({ index, panel, open, close }: ShowcaseProps) {
   const navigate = useNavigate({ from: "/astra" });
   const build = builds[index];
-  const [panel, setPanel] = useState<Panel | null>(null);
   const strip = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const reduced = useSyncExternalStore(
@@ -259,7 +262,7 @@ export function Showcase({ index }: { index: number }) {
               className="astra-reel"
               type="button"
               aria-haspopup="dialog"
-              onClick={() => setPanel("reel")}
+              onClick={() => open("reel")}
             >
               <Mark name="play" />
               <span>{copy.reel}</span>
@@ -278,7 +281,7 @@ export function Showcase({ index }: { index: number }) {
             <Share key={build.id} id={build.id} />
           </div>
         </header>
-        <Feature build={build} launch={() => setPanel("build")} />
+        <Feature build={build} launch={() => open("build")} />
       </div>
 
       <nav className="astra-shelf" aria-label={copy.browse}>
@@ -287,7 +290,7 @@ export function Showcase({ index }: { index: number }) {
             type="button"
             className="astra-index-button"
             aria-haspopup="dialog"
-            onClick={() => setPanel("index")}
+            onClick={() => open("index")}
           >
             <Mark name="index" /> {copy.index}
           </button>
@@ -320,7 +323,7 @@ export function Showcase({ index }: { index: number }) {
           ))}
         </div>
       </nav>
-      <Viewer panel={panel} build={build} onClose={() => setPanel(null)} />
+      <Viewer panel={panel} build={build} onClose={close} />
     </div>
   );
 }

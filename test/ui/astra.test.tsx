@@ -1,7 +1,8 @@
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Showcase } from "#/components/astra/Showcase";
+import { Viewer, type Panel } from "#/components/astra/Viewer";
 import { builds, chapters, reel } from "#/lib/astra";
 
 const navigate = vi.fn();
@@ -12,6 +13,8 @@ vi.mock("@tanstack/react-router", () => ({
     children,
     onClick,
     className,
+    onFocus,
+    onBlur,
     onPointerEnter,
     onPointerLeave,
   }: ComponentProps<"a"> & { to: string }) => (
@@ -19,6 +22,8 @@ vi.mock("@tanstack/react-router", () => ({
       href={to}
       className={className}
       onClick={onClick}
+      onFocus={onFocus}
+      onBlur={onBlur}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
     >
@@ -29,7 +34,9 @@ vi.mock("@tanstack/react-router", () => ({
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: false }));
+  vi.stubGlobal("matchMedia", (query: string) =>
+    Object.assign(new EventTarget(), { matches: query === "(any-hover: hover)" }),
+  );
   HTMLElement.prototype.scrollTo = vi.fn();
   HTMLElement.prototype.scrollIntoView = vi.fn();
   HTMLDialogElement.prototype.showModal = function () {
@@ -54,7 +61,18 @@ afterEach(() => {
 });
 
 function show(id: string) {
-  return render(<Showcase index={builds.findIndex((item) => item.id === id)} />).container;
+  function Gallery() {
+    const [panel, setPanel] = useState<Panel | null>(null);
+    return (
+      <Showcase
+        index={builds.findIndex((item) => item.id === id)}
+        panel={panel}
+        open={setPanel}
+        close={() => setPanel(null)}
+      />
+    );
+  }
+  return render(<Gallery />).container;
 }
 
 it("mounts the live app only while playing and leaves the arrow keys to the player", () => {
@@ -84,6 +102,75 @@ it("mounts the live app only while playing and leaves the arrow keys to the play
     build: builds[(current + 1) % builds.length].id,
   });
   expect(change.replace).toBe(true);
+});
+
+it("closes a player on browser Back without going back a second time", () => {
+  const props = { build: builds[0], onClose: vi.fn() };
+  const { container, rerender } = render(<Viewer {...props} panel="build" />);
+  const dialog = container.querySelector("dialog")!;
+  expect(dialog.open).toBe(true);
+  expect(dialog.querySelector("iframe")).toBeTruthy();
+
+  rerender(<Viewer {...props} panel={null} />);
+  expect(dialog.open).toBe(false);
+  expect(dialog.querySelector("iframe")).toBeNull();
+  expect(props.onClose).not.toHaveBeenCalled();
+
+  rerender(<Viewer {...props} panel="build" />);
+  expect(dialog.open).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Back to builds" }));
+  expect(props.onClose).toHaveBeenCalledOnce();
+});
+
+it("replaces the gallery selection only after dismissing an index or reel history entry", () => {
+  const props = { build: builds[0], onClose: vi.fn() };
+  const { container, rerender } = render(<Viewer {...props} panel={null} />);
+  for (const panel of ["index", "reel"] as const) {
+    rerender(<Viewer {...props} panel={panel} />);
+    const selector = panel === "index" ? ".astra-pick" : ".astra-chapters a";
+    const picked = panel === "index" ? builds[1] : chapters[1].build;
+    const link = container.querySelectorAll(selector)[1];
+    expect(fireEvent.click(link)).toBe(false);
+    expect(props.onClose).toHaveBeenCalledOnce();
+    expect(navigate).not.toHaveBeenCalled();
+    rerender(<Viewer {...props} panel={null} />);
+    expect(navigate).toHaveBeenCalledOnce();
+    const change = navigate.mock.calls[0][0];
+    expect(change.replace).toBe(true);
+    expect(change.search({ style: "paper" })).toEqual({ build: picked.id, style: "paper" });
+    navigate.mockClear();
+    props.onClose.mockClear();
+  }
+});
+
+it("remembers native audio and caption choices across the reel and films for this visit", () => {
+  const tracks = new WeakMap<HTMLMediaElement, TextTrackList>();
+  vi.spyOn(HTMLMediaElement.prototype, "textTracks", "get").mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    if (!tracks.has(this)) tracks.set(this, [{ mode: "disabled" }] as unknown as TextTrackList);
+    return tracks.get(this)!;
+  });
+  const page = show("tuesday");
+  const open = (role: "link" | "button", name: RegExp) => {
+    fireEvent.click(screen.getByRole(role, { name }));
+    return page.querySelector<HTMLVideoElement>("dialog video")!;
+  };
+  const close = () => fireEvent.click(screen.getByRole("button", { name: "Back to builds" }));
+  const first = open("button", /Watch reel/);
+  first.muted = true;
+  first.textTracks[0].mode = "showing";
+  close();
+
+  const film = open("link", /Watch film/);
+  expect(film.muted).toBe(true);
+  expect(film.textTracks[0].mode).toBe("showing");
+  film.muted = false;
+  film.textTracks[0].mode = "disabled";
+  close();
+  const last = open("button", /Watch reel/);
+  expect(last.muted).toBe(false);
+  expect(last.textTracks[0].mode).toBe("disabled");
 });
 
 it("seeks to a reel chapter and follows the playing scene independently of the selected build", () => {
@@ -127,6 +214,26 @@ it("follows the reel without scrolling a focused chapter out of view", () => {
   expect(scroll).toHaveBeenCalledTimes(1);
 });
 
+it("selects the full link even if a touch browser clears the selection after tapping", async () => {
+  const writeText = vi.fn().mockRejectedValue(new Error("Clipboard unavailable"));
+  vi.stubGlobal("navigator", { onLine: true, clipboard: { writeText } });
+  show("ghost-race");
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+  });
+  const field = screen.getByRole<HTMLInputElement>("textbox", {
+    name: "Select and copy this link",
+  });
+  expect(field.value).toBe(`${location.origin}/astra?build=ghost-race`);
+  expect(writeText).toHaveBeenCalledWith(field.value);
+  field.focus();
+  expect(field.selectionEnd).toBe(field.value.length);
+  fireEvent.click(field);
+  field.setSelectionRange(0, 0);
+  act(() => vi.advanceTimersToNextFrame());
+  expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length]);
+});
+
 it("delays silent previews and respects Pause motion", () => {
   const page = show("linefire");
   const thumb = screen.getByRole("link", { name: "Margins" });
@@ -151,6 +258,27 @@ it("keeps the cover when browsing saved builds offline", () => {
   for (const thumbnail of strip) expect(thumbnail.getAttribute("loading")).not.toBe("lazy");
   fireEvent.pointerEnter(screen.getByRole("link", { name: "Linefire" }), { pointerType: "mouse" });
   act(() => vi.advanceTimersByTime(500));
+  expect(page.querySelector("video")).toBeNull();
+});
+
+it("ignores mouse enters synthesized by touch scrolling but still previews on keyboard focus", () => {
+  vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: false }));
+  const page = show("margins");
+  const tile = screen.getByRole("link", { name: "Linefire" });
+  fireEvent.pointerEnter(tile, { pointerType: "touch" });
+  fireEvent.pointerLeave(tile, { pointerType: "touch" });
+  fireEvent.pointerEnter(tile, { pointerType: "mouse" });
+  act(() => vi.advanceTimersByTime(450));
+  expect(page.querySelector("video")).toBeNull();
+
+  const visibleFocus = vi
+    .spyOn(tile, "matches")
+    .mockImplementation((selector) => selector === ":focus-visible");
+  act(() => tile.focus());
+  expect(visibleFocus).toHaveBeenCalledWith(":focus-visible");
+  act(() => vi.advanceTimersByTime(450));
+  expect(tile.querySelector("video")?.muted).toBe(true);
+  act(() => tile.blur());
   expect(page.querySelector("video")).toBeNull();
 });
 

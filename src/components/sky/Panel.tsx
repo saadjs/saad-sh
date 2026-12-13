@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { CopyLinkField } from "#/components/CopyLinkField";
 import { projects } from "#/lib/projects";
 import { useClipboard } from "#/hooks/useClipboard";
 import { siteConfig } from "#/site.config";
@@ -137,14 +138,7 @@ function Picture({ capture, form, night }: { capture: Capture; form: Formation; 
         )}
       </div>
       {shareError && <p role="alert">{copy.shareError}</p>}
-      {status === "error" && (
-        <input
-          aria-label={copy.linkLabel}
-          readOnly
-          onFocus={(e) => e.currentTarget.select()}
-          value={link}
-        />
-      )}
+      {status === "error" && <CopyLinkField label={copy.linkLabel} url={link} />}
     </>
   );
 }
