@@ -10,11 +10,14 @@ export type Film = {
 type Entry = {
   id: string;
   name: string;
+  label?: string;
+  action?: string;
   description: string;
   stack: string[];
   image: string;
   thumbnail: string;
   card?: string;
+  cardAlt?: string;
   preview?: string;
   reelStart?: number;
   wordmark?: string;
@@ -28,11 +31,16 @@ export type Build = Entry &
     | { kind: "film"; film: Film; live?: string }
   );
 
+export function astraPath(id?: string) {
+  const page = siteConfig.routes.astra;
+  return id ? `${page}?build=${id}` : page;
+}
+
 export const reel: Film = {
   src: "/media/astra/reel.mp4",
   captions: "/media/astra/reel.vtt",
   poster: "/og/astra.jpg",
-  duration: "0:32",
+  duration: "0:40",
 };
 
 export const builds: Build[] = [
@@ -163,6 +171,47 @@ export const builds: Build[] = [
       captions: "/media/astra/tuesday.vtt",
       duration: "1:52",
     },
+  },
+  {
+    id: "tinylm",
+    reelStart: 30,
+    name: "TinyLM",
+    kind: "site",
+    label: "Language model lab",
+    action: "Start a story",
+    description:
+      "A key or a mushroom? Finish the fox’s story one word at a time, then train a language model in your browser.",
+    stack: ["React", "C", "WebAssembly"],
+    live: "https://tinylm.saad.sh/",
+    repo: "https://github.com/saadjs/tinylm",
+    deployment: "Cloudflare Workers Static Assets",
+    image: "/static/astra/tinylm.webp",
+    thumbnail: "/static/astra/tinylm-small.webp",
+    card: "/og/astra/tinylm.jpg",
+    cardAlt: "TinyLM’s little orange fox watches a yellow butterfly in a forest clearing.",
+    preview: "/media/astra/previews/tinylm.mp4",
+    wordmark: "/static/astra/tinylm.svg",
+    light: true,
+  },
+  {
+    id: "flightlog",
+    reelStart: 34,
+    name: "Flightlog",
+    kind: "site",
+    label: "Codex activity report",
+    action: "View report",
+    description:
+      "Astra made 985 tool calls in its busiest hour. Explore the weekend’s commands, token counts and estimated API costs in Codex.",
+    stack: ["TanStack Start", "TypeScript"],
+    live: "https://astra.saad.sh/",
+    repo: "https://github.com/saadjs/astra-6.3-launch-weekend",
+    deployment: "Cloudflare Workers",
+    image: "/static/astra/flightlog.webp",
+    thumbnail: "/static/astra/flightlog-small.webp",
+    card: "/og/astra/flightlog.jpg",
+    cardAlt: "Flightlog’s orange star beside a sunrise over a planet’s cloud-covered horizon.",
+    preview: "/media/astra/previews/flightlog.mp4",
+    wordmark: "/static/astra/flightlog.svg",
   },
 ];
 

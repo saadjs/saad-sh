@@ -114,6 +114,20 @@ describe("Cloudflare Worker", () => {
     expect(html).toContain('rel="canonical" href="https://saad.sh/astra"');
   });
 
+  it.each(["tinylm", "flightlog"])("serves a dedicated social card for %s", async (id) => {
+    const build = builds.find((item) => item.id === id)!;
+    const url = `https://saad.sh/astra?build=${id}`;
+    const html = await (await exports.default.fetch(url)).text();
+    const card = `https://saad.sh/og/astra/${id}.jpg`;
+    expect(html).toContain(`data-build="${id}"`);
+    expect(html).toContain(`property="og:url" content="${url}"`);
+    expect(html).toContain(`property="og:image" content="${card}"`);
+    expect(html).toContain(`property="og:image:alt" content="${build.cardAlt}"`);
+    expect(html).toContain(`name="twitter:image" content="${card}"`);
+    expect(html).toContain(`name="twitter:image:alt" content="${build.cardAlt}"`);
+    expect(html).not.toMatch(/<(?:iframe|video)\b/);
+  });
+
   it("falls back to the first build for an unknown id", async () => {
     const html = await (await exports.default.fetch("https://saad.sh/astra?build=missing")).text();
     expect(html).toContain(`data-build="${builds[0].id}"`);

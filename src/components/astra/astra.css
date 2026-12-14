@@ -198,6 +198,43 @@ html:has(.astra dialog[open]) {
   background: radial-gradient(ellipse 16% 30% at 50% 57%, #ffb35738, transparent);
   animation: astra-light 4s ease-in-out infinite alternate;
 }
+.astra[data-build="tinylm"] {
+  --background: #fffbf2;
+  --foreground: #222c45;
+  --highlight: #aa3707;
+  --glass: #fffbf2b8;
+}
+.astra[data-build="tinylm"] .astra-art {
+  /* Keep the butterfly clear of the copy in nearly square windows. */
+  max-height: 68vw;
+}
+.astra[data-build="tinylm"] .astra-scene {
+  inset: 0;
+  width: 100%;
+  transform-origin: 80% 52%;
+}
+.astra[data-build="tinylm"] .astra-scene img {
+  object-fit: cover;
+  object-position: right 52%;
+}
+.astra[data-build="tinylm"] .astra-art::after {
+  display: block;
+  background:
+    linear-gradient(90deg, var(--background) 2%, #fffbf2e6 27%, transparent 65%),
+    linear-gradient(#fffbf233, transparent 32%, transparent 71%, var(--background));
+}
+.astra[data-build="flightlog"] {
+  --background: #080707;
+  --highlight: #ff995f;
+}
+.astra[data-build="flightlog"] .astra-scene img {
+  object-position: 65% 44%;
+}
+.astra[data-build="flightlog"] .astra-art::after {
+  background:
+    linear-gradient(90deg, #080707eb, #080707b8 42%, transparent 66%),
+    linear-gradient(transparent 58%, var(--background));
+}
 
 /* Navigation and feature */
 .astra-top,
@@ -336,6 +373,9 @@ html:has(.astra dialog[open]) {
 .astra[data-build="ghost-race"] h2 img {
   width: 62%;
 }
+.astra[data-build="tinylm"] h2 img {
+  width: 80%;
+}
 .astra[data-build="tuesday"] .astra-feature h2 {
   font-family: Georgia, "Times New Roman", serif;
   font-weight: normal;
@@ -438,7 +478,7 @@ html:has(.astra dialog[open]) {
   display: grid;
   position: relative;
   grid-auto-flow: column;
-  grid-auto-columns: max(136px, calc((100% - 6 * var(--gap)) / 7));
+  grid-auto-columns: minmax(92px, 1fr);
   gap: var(--gap);
   overflow-x: auto;
   scrollbar-width: none;
@@ -892,6 +932,11 @@ html:has(.astra dialog[open]) {
     display: none;
   }
 }
+@media (max-width: 1023px) {
+  .astra-strip {
+    grid-auto-columns: 136px;
+  }
+}
 @media (max-width: 900px) {
   .astra .astra-brand span {
     display: none;
@@ -1068,6 +1113,28 @@ html:has(.astra dialog[open]) {
     left: 0;
     mask-image: none;
   }
+  .astra[data-build="tinylm"] .astra-art {
+    max-height: none;
+    bottom: -20px;
+  }
+  .astra[data-build="tinylm"] .astra-scene {
+    inset: 0;
+  }
+  .astra[data-build="tinylm"] .astra-art::after {
+    background: linear-gradient(
+      #fffbf2f2,
+      #fffbf2b3 max(60px, 16%),
+      transparent 35%,
+      transparent 69%,
+      var(--background)
+    );
+  }
+  .astra[data-build="flightlog"] .astra-scene img {
+    object-position: 73% 50%;
+  }
+  .astra[data-build="flightlog"] .astra-art::after {
+    background: linear-gradient(#080707a1, transparent 38%, transparent 68%, var(--background));
+  }
   .astra-feature {
     grid-area: 2/1;
     padding: 0 var(--edge) clamp(18px, 3.7svh, 50px);
@@ -1090,6 +1157,9 @@ html:has(.astra dialog[open]) {
   }
   .astra[data-build="ghost-race"] h2 img {
     width: min(48%, 225px);
+  }
+  .astra[data-build="tinylm"] h2 img {
+    width: min(65%, 330px);
   }
   .astra-summary {
     max-width: 34em;
@@ -1134,7 +1204,7 @@ html:has(.astra dialog[open]) {
     gap: 5px;
     padding-inline: 11px;
   }
-  .astra[data-light] .astra-tools .astra-round {
+  .astra[data-light]:not([data-build="tinylm"]) .astra-tools .astra-round {
     background: none;
     border-color: transparent;
     backdrop-filter: none;
@@ -1264,7 +1334,7 @@ html:has(.astra dialog[open]) {
     font-size: 13px;
   }
 }
-@media (max-width: 359px), (min-width: 540px) and (max-width: 715px) and (min-aspect-ratio: 11/10) {
+@media (max-width: 359px), (min-width: 540px) and (max-width: 743px) and (min-aspect-ratio: 11/10) {
   .astra-top {
     padding-inline: max(6px, env(safe-area-inset-left), env(safe-area-inset-right));
   }
@@ -1274,18 +1344,22 @@ html:has(.astra dialog[open]) {
   .astra-reel span + span {
     display: inline;
   }
-  .astra-actions .astra-source span {
-    display: none;
+  .astra-actions,
+  .astra .astra-launch {
+    gap: 6px;
   }
-  .astra-actions .astra-source {
-    width: 49px;
-    padding: 0;
+  .astra .astra-launch {
+    padding-inline: 11px;
   }
+  .astra-actions a {
+    min-height: 44px;
+  }
+  .astra-actions .astra-source span,
   .astra-actions .astra-deployment span {
     display: none;
   }
-  .astra-actions .astra-deployment {
-    width: 49px;
+  .astra .astra-actions :is(.astra-source, .astra-deployment) {
+    width: 44px;
     padding: 0;
   }
   .astra-position {

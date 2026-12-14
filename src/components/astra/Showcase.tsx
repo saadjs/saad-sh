@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 import { CopyLinkField } from "#/components/CopyLinkField";
 import { Icon, SwiftMark } from "#/components/sky/Icon";
 import { useClipboard } from "#/hooks/useClipboard";
-import { builds, reel, type Build } from "#/lib/astra";
+import { astraPath, builds, reel, type Build } from "#/lib/astra";
 import { siteConfig } from "#/site.config";
 import { Art } from "./Art";
 import { Mark } from "./Mark";
@@ -19,9 +19,9 @@ function subscribeMotion(notify: () => void) {
   return () => query.removeEventListener("change", notify);
 }
 
-function Share({ id }: { id: string }) {
+function Share({ id }: { id?: string }) {
   const { copy: write, status } = useClipboard();
-  const url = () => new URL(`${siteConfig.routes.astra}?build=${id}`, location.origin).href;
+  const url = () => new URL(astraPath(id), location.origin).href;
   return (
     <div className="astra-share">
       <button
@@ -128,7 +128,7 @@ function Feature({ build, launch }: { build: Build; launch: () => void }) {
       <div aria-live="polite" aria-atomic="true">
         <div className="astra-copy" key={build.id}>
           <p className="astra-kind">
-            <Mark name={kind} /> {copy.labels[kind]}
+            <Mark name={kind} /> {build.label ?? copy.labels[kind]}
             {build.kind === "film" && <span>{build.film.duration}</span>}
           </p>
           <Title build={build} />
@@ -152,7 +152,7 @@ function Feature({ build, launch }: { build: Build; launch: () => void }) {
           }}
         >
           <Mark name="play" />
-          {kind === "game" ? copy.play : kind === "site" ? copy.explore : copy.watch}
+          {build.action ?? copy.actions[kind]}
         </a>
         <Source build={build} />
         {build.live && <Deployment url={build.live} compact={kind !== "film"} />}
@@ -162,14 +162,18 @@ function Feature({ build, launch }: { build: Build; launch: () => void }) {
 }
 
 type ShowcaseProps = {
-  index: number;
+  buildId?: string;
   panel: Panel | null;
   open: (panel: Panel) => void;
   close: () => void;
 };
 
-export function Showcase({ index, panel, open, close }: ShowcaseProps) {
+export function Showcase({ buildId, panel, open, close }: ShowcaseProps) {
   const navigate = useNavigate({ from: "/astra" });
+  const index = Math.max(
+    0,
+    builds.findIndex((item) => item.id === buildId),
+  );
   const build = builds[index];
   const strip = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -216,9 +220,23 @@ export function Showcase({ index, panel, open, close }: ShowcaseProps) {
   useEffect(() => {
     const rail = strip.current!;
     const selected = rail.children[index] as HTMLElement;
-    const left = selected.offsetLeft - (rail.clientWidth - selected.offsetWidth) / 2;
-    rail.scrollTo({ left, behavior: still ? "instant" : "smooth" });
+    let width = rail.clientWidth;
+    const center = (tile: HTMLElement, behavior: ScrollBehavior) => {
+      const left = tile.offsetLeft - (width - tile.offsetWidth) / 2;
+      rail.scrollTo({ left, behavior });
+    };
+    center(selected, still ? "instant" : "smooth");
     if (rail.contains(document.activeElement)) selected.focus({ preventScroll: true });
+
+    // Tab can move focus to another tile without changing the featured build.
+    const resize = () => {
+      if (width === rail.clientWidth) return;
+      width = rail.clientWidth;
+      const focused = rail.querySelector<HTMLElement>(".astra-tile:focus-within");
+      center(focused ?? selected, "instant");
+    };
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
   }, [index, still]);
 
   return (
@@ -267,7 +285,7 @@ export function Showcase({ index, panel, open, close }: ShowcaseProps) {
               <Mark name="play" />
               <span>{copy.reel}</span>
               <span>{copy.shortReel}</span>
-              <time dateTime="PT32S">{reel.duration}</time>
+              <time dateTime={`PT${reel.duration.replace(":", "M")}S`}>{reel.duration}</time>
             </button>
             <button
               className="astra-round"
@@ -278,7 +296,7 @@ export function Showcase({ index, panel, open, close }: ShowcaseProps) {
             >
               <Icon name={still ? "play" : "pause"} />
             </button>
-            <Share key={build.id} id={build.id} />
+            <Share key={buildId} id={buildId} />
           </div>
         </header>
         <Feature build={build} launch={() => open("build")} />

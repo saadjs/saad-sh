@@ -2,7 +2,7 @@ import { createFileRoute, useHydrated, useRouter, useRouterState } from "@tansta
 import { Showcase } from "#/components/astra/Showcase";
 import type { Panel } from "#/components/astra/Viewer";
 import css from "#/components/astra/astra.css?url";
-import { builds, reel } from "#/lib/astra";
+import { astraPath, builds, reel } from "#/lib/astra";
 import { absoluteUrl } from "#/lib/utils";
 import { siteConfig } from "#/site.config";
 
@@ -25,14 +25,16 @@ export const Route = createFileRoute("/astra")({
     const title = selected ? `${selected.name} — ${copy.title}` : copy.title;
     const description = selected?.description ?? copy.description;
     const card = absoluteUrl(selected?.card ?? reel.poster, url);
-    const alt = selected?.card ? `${title} · ${selected.stack.join(" · ")}` : copy.cardAlt;
+    const alt = selected?.card
+      ? (selected.cardAlt ?? `${title} · ${selected.stack.join(" · ")}`)
+      : copy.cardAlt;
     return {
       meta: [
         { title: `${title} | ${siteConfig.name}` },
         { name: "description", content: description },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
-        { property: "og:url", content: selected ? `${page}?build=${selected.id}` : page },
+        { property: "og:url", content: absoluteUrl(astraPath(selected?.id), url) },
         { property: "og:image", content: card },
         { property: "og:image:type", content: "image/jpeg" },
         { property: "og:image:alt", content: alt },
@@ -57,10 +59,9 @@ function AstraPage() {
   const navigate = Route.useNavigate();
   const hydrated = useHydrated();
   const panel = useRouterState({ select: (state) => state.location.state.astraPanel });
-  const index = builds.findIndex((item) => item.id === build);
   return (
     <Showcase
-      index={Math.max(index, 0)}
+      buildId={build}
       panel={hydrated ? (panel ?? null) : null}
       open={(next) => {
         void navigate({

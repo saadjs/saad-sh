@@ -17,17 +17,20 @@ Open <http://localhost:3000>.
 
 ## A weekend with Astra 6.3
 
-Open `/astra` or link to a build with `/astra?build=ghost-race`. The first
-entry in `src/lib/astra.ts` opens by default. Add a build there with a stable
-id, description, stack and artwork. Games and sites include a public GitHub
-link and a deployment. Films include a poster, MP4 and English WebVTT captions.
+Open `/astra` or link to a build with `/astra?build=ghost-race`. **Copy link**
+shares the gallery until a visitor selects a build. The first entry in
+`src/lib/astra.ts` opens by default. Add a build there with a stable id,
+description, stack and artwork. Use `label` and `action` to customize the
+category and launch button. Games and sites include a public GitHub link and
+a deployment. Films include a poster, MP4 and English WebVTT captions.
 The navigation, count, index and share links update from that list.
 
 Keep artwork in `public/static/astra/` and video in `public/media/astra/`.
 An optional silent preview plays on hover or keyboard focus. Use `card` for a
-1200 × 630 JPEG in `public/og/astra/`. Links without a custom image use the
-gallery card. The highlights reel is edited separately. Set `reelStart` in
-seconds for each build featured in the reel to include it in the chapter list.
+1200 × 630 JPEG in `public/og/astra/` and `cardAlt` to describe it. Links
+without a custom image use the gallery card. The highlights reel is edited
+separately. Set `reelStart` in seconds for each build featured in the reel to
+include it in the chapter list.
 
 ## Murmuration
 

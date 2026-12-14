@@ -60,17 +60,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function show(id: string) {
+function show(id?: string) {
   function Gallery() {
     const [panel, setPanel] = useState<Panel | null>(null);
-    return (
-      <Showcase
-        index={builds.findIndex((item) => item.id === id)}
-        panel={panel}
-        open={setPanel}
-        close={() => setPanel(null)}
-      />
-    );
+    return <Showcase buildId={id} panel={panel} open={setPanel} close={() => setPanel(null)} />;
   }
   return render(<Gallery />).container;
 }
@@ -214,6 +207,21 @@ it("follows the reel without scrolling a focused chapter out of view", () => {
   expect(scroll).toHaveBeenCalledTimes(1);
 });
 
+it.each([undefined, "velocity", "tinylm", "flightlog"])(
+  "copies the gallery URL unless a build is explicitly selected (%s)",
+  async (id) => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { onLine: true, clipboard: { writeText } });
+    show(id);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    });
+    const path = id ? `/astra?build=${id}` : "/astra";
+    expect(writeText).toHaveBeenCalledWith(`${location.origin}${path}`);
+  },
+);
+
 it("selects the full link even if a touch browser clears the selection after tapping", async () => {
   const writeText = vi.fn().mockRejectedValue(new Error("Clipboard unavailable"));
   vi.stubGlobal("navigator", { onLine: true, clipboard: { writeText } });
@@ -233,6 +241,32 @@ it("selects the full link even if a touch browser clears the selection after tap
   act(() => vi.advanceTimersToNextFrame());
   expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length]);
 });
+
+it.each([
+  { role: "button", name: "Next build", left: 1200 },
+  { role: "link", name: "Margins", left: 210 },
+])(
+  "keeps the focused tile or selection visible on resize with focus on $name",
+  ({ role, name, left }) => {
+    const page = show("flightlog");
+    const strip = page.querySelector<HTMLElement>(".astra-strip")!;
+    const selected = screen.getByRole("link", { name: "Flightlog" });
+    const other = screen.getByRole("link", { name: "Margins" });
+    const control = screen.getByRole(role, { name });
+    control.focus();
+    Object.defineProperty(strip, "clientWidth", { value: 390 });
+    Object.defineProperty(selected, "offsetLeft", { value: 1320 });
+    Object.defineProperty(selected, "offsetWidth", { value: 150 });
+    Object.defineProperty(other, "offsetLeft", { value: 330 });
+    Object.defineProperty(other, "offsetWidth", { value: 150 });
+    vi.mocked(strip.scrollTo).mockClear();
+    fireEvent.resize(window);
+    expect(strip.scrollTo).toHaveBeenCalledWith({ left, behavior: "instant" });
+    expect(document.activeElement).toBe(control);
+    fireEvent.resize(window);
+    expect(strip.scrollTo).toHaveBeenCalledOnce();
+  },
+);
 
 it("delays silent previews and respects Pause motion", () => {
   const page = show("linefire");
