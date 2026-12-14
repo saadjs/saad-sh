@@ -201,7 +201,7 @@ export const builds: Build[] = [
     label: "Codex activity report",
     action: "View report",
     description:
-      "Astra made 985 tool calls in its busiest hour. Explore the weekend’s commands, token counts and estimated API costs in Codex.",
+      "What did Astra do all weekend? Explore its tool calls, commands, token usage and estimated API costs hour by hour.",
     stack: ["TanStack Start", "TypeScript"],
     live: "https://astra.saad.sh/",
     repo: "https://github.com/saadjs/astra-6.3-launch-weekend",
