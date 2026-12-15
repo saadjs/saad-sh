@@ -16,6 +16,65 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    name: "Flightlog",
+    description:
+      "Hourly breakdown of commands, tool calls, token usage, and estimated API costs during GPT-6.3 Astra’s launch weekend.",
+    tags: ["TypeScript", "AI", "Visualization"],
+    links: [
+      { label: "Live", href: "https://astra.saad.sh/" },
+      { label: "GitHub", href: "https://github.com/saadjs/astra-6.3-launch-weekend" },
+    ],
+  },
+  {
+    name: "TinyLM",
+    description:
+      "Train a tiny language model on your own writing and watch it predict the next word in your browser.",
+    tags: ["TypeScript", "AI", "Web"],
+    links: [
+      { label: "Live", href: "https://tinylm.saad.sh/" },
+      { label: "GitHub", href: "https://github.com/saadjs/tinylm" },
+    ],
+  },
+  {
+    name: "Linefire",
+    description: "Minimalist 2D shooter with two endless modes, Crossfire and Rooftop.",
+    tags: ["JavaScript", "Game", "Web"],
+    links: [
+      { label: "Live", href: "https://linefire.saad.sh/" },
+      { label: "GitHub", href: "https://github.com/saadjs/linefire" },
+    ],
+  },
+  {
+    name: "Velocity",
+    description:
+      "Pilot an anti-gravity craft 30 km from Cirrus City to orbit, choosing your route at each fork.",
+    tags: ["TypeScript", "Three.js", "Game"],
+    links: [
+      { label: "Live", href: "https://velocity.saad.sh/" },
+      { label: "GitHub", href: "https://github.com/saadjs/velocity" },
+    ],
+  },
+  {
+    name: "Margins",
+    description:
+      "Draw bridges, dodge ink monsters, and fly paper planes across an endless notebook.",
+    tags: ["TypeScript", "Game", "Web"],
+    links: [
+      { label: "Live", href: "https://margins.saad.sh/" },
+      { label: "GitHub", href: "https://github.com/saadjs/margins" },
+    ],
+  },
+  {
+    name: "Ghost Race",
+    description:
+      "Race your previous sprint over 100, 200, or 400 meters and hear how far ahead or behind you are.",
+    tags: ["TypeScript", "Game", "Web"],
+    links: [
+      { label: "Live", href: "https://ghost-race.saad.sh/" },
+      { label: "GitHub", href: "https://github.com/saadjs/ghost-race" },
+    ],
+  },
+  {
     name: "Bashmati",
     description: "Minimal coding agent harness built around one loop and one Bash tool.",
     tags: ["TypeScript", "CLI", "AI"],
